@@ -24,7 +24,7 @@ classifiers = [
 ]
 requires-python = ">= 3.11"
 dependencies = [
-    "tomato >= 3.0rc7",
+    "tomato > 3.0rc8",
 ]
 
 [project.optional-dependencies]
@@ -43,3 +43,7 @@ dev_template = "{tag}.post{ccount}"
 dirty_template = "{tag}.post{ccount}"
 
 [tool.ruff]
+
+[tool.pytest.ini_options]
+log_cli = true
+log_cli_level = "DEBUG"

@@ -14,8 +14,6 @@ from tomato.driverinterface_3_0 import (
     Settings,
     Task,
 )
-from tomato.driverinterface_3_0.decorators import coerce_val
-from tomato.driverinterface_3_0.types import Val
 
 logger = logging.getLogger(__name__)
 
@@ -23,7 +21,8 @@ CHOICES = {"red", "blue", "green"}
 
 
 class Settings(Settings, extra="allow"):
-    idle_measurement_interval: int | None = 1
+    action_interval: float = 0.01
+    idle_measurement_interval: int | None = 2
 
 
 class SubModel(BaseModel):
@@ -67,13 +66,13 @@ class Component(ModelComponent):
                 "val": (["uts"], [random.uniform(self.min, self.max)]),
             }
         for key in self.attrs(**kwargs):
-            val = self.get_attr(attr=key)
+            val = getattr(self, key)
             if isinstance(val, pint.Quantity):
                 data_vars[key] = (["uts"], [val.m], {"units": str(val.u)})  # ty: ignore[invalid-assignment]
             elif isinstance(val, SubModel):
                 data_vars[key] = (["uts"], [val.model_dump()])
             else:
-                data_vars[key] = (["uts"], [val])  # ty: ignore[invalid-assignment]
+                data_vars[key] = (["uts"], [val])
         self.last_data = xr.Dataset(
             data_vars=data_vars,
             coords={"uts": (["uts"], [uts])},
@@ -88,7 +87,7 @@ class Component(ModelComponent):
             "val": (["uts"], [random.uniform(self.min, self.max)]),
         }
         for key in self.attrs(**kwargs):
-            val = self.get_attr(attr=key)
+            val = getattr(self, key)
             if isinstance(val, pint.Quantity):
                 data_vars[key] = (["uts"], [val.m], {"units": str(val.u)})
             elif isinstance(val, SubModel):
@@ -100,16 +99,6 @@ class Component(ModelComponent):
             data_vars=data_vars,
             coords={"uts": (["uts"], [datetime.now(UTC).timestamp()])},
         )
-
-    @coerce_val
-    def set_attr(self, attr: str, val: float, **kwargs: dict) -> Val:
-        setattr(self, attr, val)
-        return val
-
-    def get_attr(self, attr: str, **kwargs: dict) -> Val:
-        if not hasattr(self, attr):
-            raise AttributeError(f"unknown attr: {attr!r}")
-        return getattr(self, attr)
 
     def attrs(self, **kwargs: dict) -> dict:
         return {
@@ -148,9 +137,6 @@ class Component(ModelComponent):
 
     def capabilities(self, **kwargs: dict) -> set:
         return {"count", "random"}
-
-    def quit(self, **kwargs):
-        pass
 
 
 class DriverInterface(ModelInterface):
