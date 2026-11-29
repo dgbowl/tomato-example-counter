@@ -9,6 +9,7 @@ from tomato_example_counter import DriverInterface, SubModel
 KWARGS = {"address": "a", "channel": "1"}
 NAME = "example_counter:a:1"
 MODEL = SubModel(snum=5.0, sstr="t")
+DELAY = 0.02
 
 
 @pytest.mark.parametrize(
@@ -41,7 +42,7 @@ def test_attr_wrong():
         interface.cmp_set_attr(attr="max", val="wrong", name=NAME)
     with pytest.raises(AttributeError, match="is read-only"):
         interface.cmp_set_attr(attr="seconds", val=1.3, name=NAME)
-    with pytest.raises(AttributeError, match="unknown attr: 'wrong'"):
+    with pytest.raises(AttributeError, match="no attribute 'wrong'"):
         interface.cmp_get_attr(attr="wrong", name=NAME)
     with pytest.raises(AttributeError, match="unknown attr: 'wrong'"):
         interface.cmp_set_attr(attr="wrong", val="1.0", name=NAME)
@@ -79,24 +80,48 @@ def test_set_attr():
     ret = interface.cmp_set_attr(attr="min", val=1.0, name=NAME)
     assert ret.success
     assert ret.data == 1.0
+    time.sleep(DELAY)
+    ret = interface.cmp_get_attr(attr="min", name=NAME)
+    assert ret.success
+    assert ret.data == 1.0
 
     ret = interface.cmp_set_attr(attr="min", val=2, name=NAME)
+    assert ret.success
+    assert ret.data == 2.0
+    time.sleep(DELAY)
+    ret = interface.cmp_get_attr(attr="min", name=NAME)
     assert ret.success
     assert ret.data == 2.0
 
     ret = interface.cmp_set_attr(attr="min", val="3", name=NAME)
     assert ret.success
     assert ret.data == 3.0
+    time.sleep(DELAY)
+    ret = interface.cmp_get_attr(attr="min", name=NAME)
+    assert ret.success
+    assert ret.data == 3.0
 
     ret = interface.cmp_set_attr(attr="param", val="1.0", name=NAME)
+    assert ret.success
+    assert ret.data == pint.Quantity("1.0 second")
+    time.sleep(DELAY)
+    ret = interface.cmp_get_attr(attr="param", name=NAME)
     assert ret.success
     assert ret.data == pint.Quantity("1.0 second")
 
     ret = interface.cmp_set_attr(attr="param", val="1.0 minute", name=NAME)
     assert ret.success
     assert ret.data == pint.Quantity("1.0 minute")
+    time.sleep(DELAY)
+    ret = interface.cmp_get_attr(attr="param", name=NAME)
+    assert ret.success
+    assert ret.data == pint.Quantity("1.0 minute")
 
     ret = interface.cmp_set_attr(attr="choice", val="blue", name=NAME)
+    assert ret.success
+    assert ret.data == "blue"
+    time.sleep(DELAY)
+    ret = interface.cmp_get_attr(attr="choice", name=NAME)
     assert ret.success
     assert ret.data == "blue"
 
@@ -120,7 +145,9 @@ def test_set_attr():
     assert ret.success
     assert ret.data == MODEL
 
+    time.sleep(DELAY)
     ret = interface.cmp_get_attr(attr="model", name=NAME)
+    print(f"{ret=}")
     assert ret.success
     assert ret.data == MODEL
 
